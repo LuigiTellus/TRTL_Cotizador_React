@@ -1,0 +1,22 @@
+# Entorno virtual de Python
+.venv/
+venv/
+
+# Variables privadas
+.env
+.env.*
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Base de datos local de Django
+backend/db.sqlite3
+
+# Dependencias y compilación del frontend
+frontend/node_modules/
+frontend/dist/
+
+# Archivos del editor
+.vscode/
