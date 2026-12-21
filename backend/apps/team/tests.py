@@ -1,90 +1,105 @@
-from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import TestCase
-from django.utils import timezone
 
 from apps.activities.models import Activity
 
-from .services import (
-    get_member_workload,
-    get_team_members,
-)
+from .models import Area, Position, TeamMember
+from .services import get_team_member_capacity
 
 
 User = get_user_model()
 
 
-class TeamServicesTests(TestCase):
+class TeamModelsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="integrante",
-            first_name="Usuario",
-            last_name="Prueba",
+            username="integrante_prueba",
             password="Prueba12345",
         )
 
+        self.area = Area.objects.create(
+            code="DEV",
+            name="Desarrollo",
+        )
+
+        self.position = Position.objects.create(
+            name="Desarrollador",
+            area=self.area,
+        )
+
+    def test_create_area_and_position(self):
+        self.assertEqual(
+            str(self.area),
+            "DEV - Desarrollo",
+        )
+
+        self.assertEqual(
+            str(self.position),
+            "Desarrollador - Desarrollo",
+        )
+
+    def test_create_team_member(self):
+        member = TeamMember.objects.create(
+            user=self.user,
+            position=self.position,
+        )
+
+        self.assertTrue(member.available)
+        self.assertTrue(member.active)
+
+        self.assertEqual(
+            member.weekly_capacity_hours,
+            Decimal("40.00"),
+        )
+
+    def test_member_cannot_be_own_manager(self):
+        member = TeamMember.objects.create(
+            user=self.user,
+            position=self.position,
+        )
+
+        member.manager = member
+
+        with self.assertRaises(ValidationError):
+            member.full_clean()
+
+    def test_weekly_capacity_limit(self):
+        member = TeamMember(
+            user=self.user,
+            position=self.position,
+            weekly_capacity_hours=Decimal("169.00"),
+        )
+
+        with self.assertRaises(ValidationError):
+            member.full_clean()
+
+    def test_team_member_capacity(self):
+        member = TeamMember.objects.create(
+            user=self.user,
+            position=self.position,
+        )
+
         Activity.objects.create(
-            title="Actividad atrasada",
-            status=Activity.Status.IN_PROGRESS,
-            progress=50,
-            due_date=(
-                timezone.localdate()
-                - timedelta(days=1)
-            ),
+            title="Actividad asignada",
             responsible=self.user,
-            created_by=self.user,
+            estimated_hours=Decimal("20.00"),
+            registered_hours=Decimal("5.00"),
         )
 
-        Activity.objects.create(
-            title="Actividad completada",
-            status=Activity.Status.COMPLETED,
-            progress=100,
-            responsible=self.user,
-            created_by=self.user,
-        )
-
-    def test_get_team_members(self):
-        member = get_team_members().get(
-            pk=self.user.pk
-        )
+        workload = get_team_member_capacity(member)
 
         self.assertEqual(
-            member.total_activities,
-            2,
-        )
-
-        self.assertEqual(
-            member.active_activities,
+            workload["activity_count"],
             1,
         )
 
         self.assertEqual(
-            member.overdue_activities,
-            1,
+            workload["utilization"],
+            Decimal("50.00"),
         )
 
-    def test_get_member_workload(self):
-        workload = get_member_workload(
-            self.user
-        )
-
-        self.assertEqual(
-            workload["total"],
-            2,
-        )
-
-        self.assertEqual(
-            workload["in_progress"],
-            1,
-        )
-
-        self.assertEqual(
-            workload["completed"],
-            1,
-        )
-
-        self.assertEqual(
-            workload["overdue"],
-            1,
-        )
+        self.assertTrue(workload["available"])
+        

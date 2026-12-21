@@ -1,5 +1,7 @@
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from apps.activities.models import Activity
@@ -76,4 +78,48 @@ def get_member_workload(user):
                 Activity.Status.CANCELLED,
             ]
         ).count(),
+    }
+
+
+def get_team_member_capacity(member):
+    activities = Activity.objects.filter(
+        responsible=member.user,
+    ).exclude(
+        status__in=[
+            Activity.Status.COMPLETED,
+            Activity.Status.CANCELLED,
+        ]
+    )
+
+    totals = activities.aggregate(
+        activity_count=Count("id"),
+        estimated_hours=Sum("estimated_hours"),
+        registered_hours=Sum("registered_hours"),
+    )
+
+    estimated_hours = (
+        totals["estimated_hours"]
+        or Decimal("0.00")
+    )
+
+    registered_hours = (
+        totals["registered_hours"]
+        or Decimal("0.00")
+    )
+
+    utilization = Decimal("0.00")
+
+    if member.weekly_capacity_hours > 0:
+        utilization = (
+            estimated_hours
+            / member.weekly_capacity_hours
+            * Decimal("100.00")
+        ).quantize(Decimal("0.01"))
+
+    return {
+        "activity_count": totals["activity_count"],
+        "estimated_hours": estimated_hours,
+        "registered_hours": registered_hours,
+        "utilization": utilization,
+        "available": member.available and member.active,
     }

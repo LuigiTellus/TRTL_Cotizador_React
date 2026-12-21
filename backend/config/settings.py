@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.activities.apps.ActivitiesConfig",
     "apps.team.apps.TeamConfig",
     "apps.dashboard.apps.DashboardConfig",
+    "apps.integrations",
 ]
 
 MIDDLEWARE = [
