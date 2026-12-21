@@ -50,6 +50,8 @@ INSTALLED_APPS = [
     "apps.team.apps.TeamConfig",
     "apps.dashboard.apps.DashboardConfig",
     "apps.integrations",
+    "apps.clients.apps.ClientsConfig",
+    "apps.tariffs.apps.TariffsConfig",
 ]
 
 MIDDLEWARE = [
