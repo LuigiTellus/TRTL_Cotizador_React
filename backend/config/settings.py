@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     # Aplicaciones compartidas
     "apps.core.apps.CoreConfig",
     "apps.users.apps.UsersConfig",
+    "apps.catalogs.apps.CatalogsConfig",
     "apps.activities.apps.ActivitiesConfig",
     "apps.team.apps.TeamConfig",
     "apps.dashboard.apps.DashboardConfig",
