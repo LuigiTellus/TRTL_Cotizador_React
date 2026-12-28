@@ -70,6 +70,7 @@ def get_quotations(
     search="",
     status="",
     client=None,
+    methodology="",  # NB - Filtro de metodología
 ):
     quotations = (
         Quotation.objects
@@ -98,6 +99,13 @@ def get_quotations(
         quotations = quotations.filter(
             client=client
         )
+
+    # NB - Inicio: Filtro de metodología
+    if methodology:
+        quotations = quotations.filter(
+            methodology=methodology
+        )
+    # NB - Fin: Filtro de metodología
 
     return quotations
 
