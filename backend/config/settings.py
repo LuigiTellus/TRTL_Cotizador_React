@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.clients.apps.ClientsConfig",
     "apps.tariffs.apps.TariffsConfig",
+    "apps.quotations.apps.QuotationsConfig",
+    
 ]
 
 MIDDLEWARE = [
